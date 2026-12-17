@@ -132,7 +132,6 @@ void VeloAudioProcessorEditor::addBar (const char* id, const char* label, juce::
     SliderCtl c;
     c.slider = std::make_unique<juce::Slider> (juce::Slider::LinearHorizontal, juce::Slider::NoTextBox);
     auto& s = *c.slider;
-    s.setSliderSnapsToMousePos (false);
     s.getProperties().set ("label", label);
     if (inlineKind)
         s.getProperties().set ("kind", "inline");
