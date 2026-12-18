@@ -62,14 +62,14 @@ private:
     std::map<std::string, ToggleCtl> toggles;
 
     juce::ComboBox presetBox;
-    IconButton saveBtn { "save", IconButton::Kind::Text, neon::cyan, "SAVE" };
-    IconButton styleLeft { "styleLeft", IconButton::Kind::Left, neon::pink };
-    IconButton styleRight { "styleRight", IconButton::Kind::Right, neon::pink };
-    IconButton undoBtn { "undo", IconButton::Kind::Undo, neon::cyan };
-    IconButton redoBtn { "redo", IconButton::Kind::Redo, neon::cyan };
+    IconButton saveBtn { "save", IconButton::Kind::Text, neon::text, "SAVE" };
+    IconButton styleLeft { "styleLeft", IconButton::Kind::Left, neon::text };
+    IconButton styleRight { "styleRight", IconButton::Kind::Right, neon::text };
+    IconButton undoBtn { "undo", IconButton::Kind::Undo, neon::text };
+    IconButton redoBtn { "redo", IconButton::Kind::Redo, neon::text };
     IconButton likeBtn { "like", IconButton::Kind::Like, neon::lime };
     IconButton dislikeBtn { "dislike", IconButton::Kind::Dislike, neon::red };
-    IconButton exportBtn { "export", IconButton::Kind::Download, neon::cyan };
+    IconButton exportBtn { "export", IconButton::Kind::Download, neon::text };
     WaveformView waveform;
     ReelPanel reels;
     LeverComponent lever;

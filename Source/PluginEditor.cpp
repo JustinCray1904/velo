@@ -231,10 +231,10 @@ void VeloAudioProcessorEditor::resized()
 void VeloAudioProcessorEditor::drawEnvelope (juce::Graphics& g, juce::Rectangle<float> area) const
 {
     const auto p = proc.readParams();
+    g.setColour (neon::edge);
+    g.fillRoundedRectangle (area.expanded (1.5f), 6.0f);
     g.setColour (neon::lcd);
     g.fillRoundedRectangle (area, 5.0f);
-    g.setColour (neon::edge);
-    g.drawRoundedRectangle (area, 5.0f, 1.0f);
 
     const float aw = 8.0f + 28.0f * p.attack, dw = 14.0f + 44.0f * p.decay, hold = 22.0f, rw = 10.0f + 36.0f * p.release;
     const float total = aw + dw + hold + rw;
@@ -249,7 +249,7 @@ void VeloAudioProcessorEditor::drawEnvelope (juce::Graphics& g, juce::Rectangle<
     path.quadraticTo (x0 + (aw + dw * 0.35f) * k, ySus, x0 + (aw + dw) * k, ySus);
     path.lineTo (x0 + (aw + dw + hold) * k, ySus);
     path.quadraticTo (x0 + (aw + dw + hold + rw * 0.3f) * k, yBot, x0 + total * k, yBot);
-    neon::glowStroke (g, path, neon::amber, 1.6f);
+    neon::glowStroke (g, path, neon::orange, 2.2f);
 }
 
 void VeloAudioProcessorEditor::paint (juce::Graphics& g)
@@ -260,72 +260,70 @@ void VeloAudioProcessorEditor::paint (juce::Graphics& g)
     g.setGradientFill (ColourGradient (neon::bgTop, 0.0f, 0.0f, neon::bgBottom, 0.0f, b.getHeight(), false));
     g.fillAll();
 
-    // faint cyber grid
-    g.setColour (neon::cyan.withAlpha (0.035f));
-    for (int gx = 0; gx < getWidth(); gx += 30)
-        g.drawVerticalLine (gx, 0.0f, (float) getHeight());
-    for (int gy = 0; gy < getHeight(); gy += 30)
-        g.drawHorizontalLine (gy, 0.0f, (float) getWidth());
+    // steel cabinet
+    neon::drawSteel (g, Rectangle<float> (8.0f, 58.0f, b.getWidth() - 16.0f, b.getHeight() - 66.0f), 16.0f);
+    for (float sx : { 16.0f, b.getWidth() - 16.0f })
+        for (float sy : { 380.0f, b.getHeight() - 16.0f })
+            neon::drawScrew (g, sx, sy);
 
-    // top bar
+    // light header bar (logo, presets, tagline)
+    g.setColour (neon::headerBg);
+    g.fillRect (0.0f, 0.0f, b.getWidth(), 54.0f);
+    g.setColour (neon::edge);
+    g.fillRect (0.0f, 54.0f, b.getWidth(), 3.0f);
     if (logo != nullptr)
-        logo->drawWithin (g, Rectangle<float> (18.0f, 6.0f, 150.0f, 44.0f), RectanglePlacement::xLeft | RectanglePlacement::yMid, 1.0f);
-    g.setGradientFill (ColourGradient (neon::pink, 0.0f, 0.0f, neon::cyan, b.getWidth(), 0.0f, false));
-    g.fillRect (0.0f, 55.0f, b.getWidth(), 1.5f);
-    g.setColour (neon::textDim);
-    g.setFont (neon::makeFont (11.0f));
-    g.drawText ("NEON 808 GENERATOR", Rectangle<float> (650.0f, 14.0f, 236.0f, 28.0f), Justification::centredRight, false);
+        logo->drawWithin (g, Rectangle<float> (16.0f, 5.0f, 150.0f, 44.0f), RectanglePlacement::xLeft | RectanglePlacement::yMid, 1.0f);
+    g.setColour (neon::headerInk);
+    g.setFont (neon::makeFont (12.0f));
+    g.drawText ("808 SAMPLE GENERATOR", Rectangle<float> (650.0f, 9.0f, 236.0f, 18.0f), Justification::centredRight, false);
+    g.setColour (Colour ((juce::uint32) 0xff6a6f82));
+    g.setFont (neon::makeFont (10.5f));
+    g.drawText ("POWERED BY VELO AUDIO", Rectangle<float> (650.0f, 27.0f, 236.0f, 16.0f), Justification::centredRight, false);
 
     // style LCD
     const int styleIdx = proc.getStyleIndex();
-    const auto accent = neon::styleAccent (styleIdx);
     const auto lcd = lcdStyle.toFloat();
+    neon::drawSteel (g, lcd.expanded (5.0f), 11.0f);
+    g.setColour (neon::edge);
+    g.fillRoundedRectangle (lcd.expanded (1.5f), 8.0f);
     g.setColour (neon::lcd);
-    g.fillRoundedRectangle (lcd, 8.0f);
-    g.setColour (Colours::black.withAlpha (0.2f));
-    for (float yy = lcd.getY() + 2.0f; yy < lcd.getBottom() - 2.0f; yy += 4.0f)
-        g.drawHorizontalLine ((int) yy, lcd.getX() + 2.0f, lcd.getRight() - 2.0f);
-    const String name = velo::styleName (styleIdx);
+    g.fillRoundedRectangle (lcd, 7.0f);
+
     const auto textArea = lcd.reduced (44.0f, 6.0f).withTrimmedBottom (26.0f);
-    for (int k = 3; k >= 1; --k)
-    {
-        g.setColour (accent.withAlpha (0.05f * (float) (4 - k)));
-        g.setFont (neon::makeFont (38.0f + (float) k * 3.0f));
-        g.drawText (name, textArea, Justification::centred, false);
-    }
-    g.setColour (accent.brighter (0.5f));
+    g.setColour (neon::text);
     g.setFont (neon::makeFont (38.0f));
-    g.drawText (name, textArea, Justification::centred, false);
+    g.drawText (String (velo::styleName (styleIdx)), textArea, Justification::centred, false);
     g.setColour (neon::textDim);
     g.setFont (neon::makeFont (10.0f));
     g.drawText ("STYLE", lcd.reduced (44.0f, 6.0f).removeFromTop (12.0f), Justification::topLeft, false);
     {
         const int n = proc.getTasteCount();
-        const String info = n == 0 ? String ("RATE 808S TO TRAIN THE AI")
-                                   : "AI: " + String (n) + " RATED" + (proc.aiReady() ? "" : " (NEEDS 4)");
-        g.setColour (neon::textDim);
-        g.setFont (neon::makeFont (10.5f));
-        g.drawText (info, Rectangle<float> (lcd.getX() + 214.0f, lcd.getBottom() - 27.0f, lcd.getWidth() - 258.0f, 22.0f),
+        const bool aiOn = proc.apvts.getRawParameterValue ("ai")->load() > 0.5f;
+        String info;
+        if (n == 0)
+            info = "RATE TO TRAIN AI";
+        else if (! proc.aiReady())
+            info = "AI: " + String (n) + " RATED (NEEDS 4)";
+        else
+            info = String (aiOn ? "AI ON: " : "AI: ") + String (n) + " RATED";
+        g.setColour (aiOn && proc.aiReady() ? neon::lime : neon::textDim);
+        g.setFont (neon::makeFont (10.0f));
+        g.drawText (info, Rectangle<float> (lcd.getX() + 214.0f, lcd.getBottom() - 27.0f, lcd.getWidth() - 250.0f, 22.0f),
                     Justification::centredLeft, false);
     }
-    g.setColour (accent.withAlpha (0.55f));
-    g.drawRoundedRectangle (lcd.reduced (0.5f), 8.0f, 1.5f);
 
     // control deck
-    g.setColour (neon::panel);
-    g.fillRoundedRectangle (deckArea.toFloat(), 14.0f);
+    neon::drawSteel (g, deckArea.toFloat(), 16.0f);
     g.setColour (neon::edge);
-    g.drawRoundedRectangle (deckArea.toFloat().reduced (0.5f), 14.0f, 1.6f);
+    g.fillRoundedRectangle (stripArea.toFloat().expanded (1.5f), 9.0f);
     g.setColour (neon::lcd);
     g.fillRoundedRectangle (stripArea.toFloat(), 8.0f);
-    g.setColour (neon::edge);
-    g.drawRoundedRectangle (stripArea.toFloat(), 8.0f, 1.0f);
 
     for (const auto& r : columnRects)
     {
-        g.setColour (neon::panelHi.withAlpha (0.55f));
+        g.setColour (Colours::black.withAlpha (0.18f));
         g.fillRoundedRectangle (r.toFloat(), 10.0f);
-        g.setColour (neon::edge.withAlpha (0.7f));
+        g.setColour (Colours::white.withAlpha (0.05f));
         g.drawRoundedRectangle (r.toFloat().reduced (0.5f), 10.0f, 1.0f);
     }
 

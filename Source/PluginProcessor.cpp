@@ -173,8 +173,8 @@ void VeloAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
     if (auditionRequest.exchange (0) != 0)   // click on the waveform: play the 808 at C1
     {
         if (auditioning)
-            synth.noteOff (36);
-        synth.noteOn (36, 1.0f);
+            synth.noteOff (velo::kRootNote);
+        synth.noteOn (velo::kRootNote, 1.0f);
         auditioning = true;
         auditionSamplesLeft = (int) (1.5 * currentSampleRate);
     }
@@ -205,7 +205,7 @@ void VeloAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
         auditionSamplesLeft -= numSamples;
         if (auditionSamplesLeft <= 0)
         {
-            synth.noteOff (36);
+            synth.noteOff (velo::kRootNote);
             auditioning = false;
         }
     }
