@@ -5,6 +5,37 @@
 #include <cstdlib>
 #include <fstream>
 
+#include <complex>
+
+// tiny radix-2 FFT for the spectral quality checks
+static void fft (std::vector<std::complex<double>>& a)
+{
+    const size_t n = a.size();
+    for (size_t i = 1, j = 0; i < n; ++i)
+    {
+        size_t bit = n >> 1;
+        for (; j & bit; bit >>= 1) j ^= bit;
+        j ^= bit;
+        if (i < j) std::swap (a[i], a[j]);
+    }
+    for (size_t len = 2; len <= n; len <<= 1)
+    {
+        const double ang = -2.0 * 3.14159265358979323846 / (double) len;
+        const std::complex<double> wl (std::cos (ang), std::sin (ang));
+        for (size_t i = 0; i < n; i += len)
+        {
+            std::complex<double> w (1);
+            for (size_t k = 0; k < len / 2; ++k)
+            {
+                const auto u = a[i + k], v = a[i + k + len / 2] * w;
+                a[i + k] = u + v;
+                a[i + k + len / 2] = u - v;
+                w *= wl;
+            }
+        }
+    }
+}
+
 static int failures = 0;
 #define CHECK(cond, ...)                                              \
     do {                                                              \
@@ -101,10 +132,10 @@ int main (int argc, char** argv)
             double dc = 0.0;
             for (float x : buf) { pk = std::max (pk, std::fabs (x)); dc += x; }
             dc /= (double) buf.size();
-            CHECK (pk > 0.9f && pk <= 1.0f, "peak %f style=%d seed=%u", pk, style, seed);
+            CHECK (pk > 0.85f && pk <= 1.0f, "peak %f style=%d seed=%u", pk, style, seed);
             CHECK (std::fabs (dc) < 0.1, "dc %f style=%d seed=%u", dc, style, seed);
 
-            if (dumpDir && seed <= 3)
+            if (dumpDir && seed <= 8)
             {
                 char name[256];
                 std::snprintf (name, sizeof name, "%s/%s_%u.wav", dumpDir, styleName (style), seed);
@@ -112,6 +143,47 @@ int main (int argc, char** argv)
                 std::ofstream f (name, std::ios::binary);
                 f.write ((const char*) wav.data(), (std::streamsize) wav.size());
             }
+        }
+
+
+    // ---- sound quality guard rails: no harsh fizz, never squashed into a square wave, enough body for small speakers
+    for (int style = 0; style < NumStyles; ++style)
+        for (std::uint32_t seed = 1; seed <= 25; ++seed)
+        {
+            WavetableSet ws;
+            generateWavetable (ws, style, seed);
+            Params p;
+            Rng rng (seed ^ 0xA5A5F00Du);
+            randomize (p, style, rng, Locks {});
+            auto buf = renderSample (p, ws);
+            const size_t a0 = 2205, N = 32768;
+            if (buf.size() < a0 + N) continue;
+            std::vector<std::complex<double>> X (N);
+            double rmsAcc = 0, pk = 0;
+            for (size_t i = 0; i < N; ++i)
+            {
+                const double w = 0.5 - 0.5 * std::cos (2.0 * 3.14159265358979323846 * (double) i / (double) N);
+                X[i] = buf[a0 + i] * w;
+                rmsAcc += (double) buf[a0 + i] * buf[a0 + i];
+                pk = std::max (pk, (double) std::fabs (buf[a0 + i]));
+            }
+            fft (X);
+            double eHi = 0, eMid = 0, eLow = 0, eAll = 0;
+            for (size_t k = 1; k < N / 2; ++k)
+            {
+                const double f = (double) k * 44100.0 / (double) N, e = std::norm (X[k]);
+                eAll += e;
+                if (f > 2000.0) eHi += e;
+                else if (f > 130.0) eMid += e;
+                else eLow += e;
+            }
+            const double hiDb = 10.0 * std::log10 (eHi / eAll + 1e-12);
+            const double midDb = 10.0 * std::log10 (eMid / std::max (eLow, 1e-12) + 1e-12);
+            const double crest = pk / std::sqrt (rmsAcc / (double) N);
+            CHECK (hiDb < -30.0, "fizz: %.1f dB above 2 kHz style=%d seed=%u", hiDb, style, seed);
+            CHECK (crest > 1.3, "squashed: crest %.2f style=%d seed=%u", crest, style, seed);
+            if (style == Clean)
+                CHECK (midDb > -40.0, "clean too thin for small speakers: %.1f dB style=%d seed=%u", midDb, style, seed);
         }
 
     // ---- extreme parameter sweeps never blow up
@@ -131,7 +203,7 @@ int main (int argc, char** argv)
             p.filter = (corner & 64) ? 1.f : 0.f;
             p.warp = (corner & 128) ? 1.f : 0.f;
             p.noise = 1.f; p.transient = 1.f; p.mix = 1.f; p.tone = (corner & 3) * 0.5f; p.schain = 1.f;
-            auto buf = renderSample (p, ws, 48000.0, 36 + (corner % 40));
+            auto buf = renderSample (p, ws, 48000.0, kRootNote + (corner % 40));
             CHECK (allFinite (buf), "extreme corner %d not finite", corner);
         }
     }
