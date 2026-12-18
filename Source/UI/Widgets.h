@@ -31,10 +31,11 @@ public:
 
         if (kind == Kind::Text)
         {
-            g.setColour (juce::Colour ((juce::uint32) 0xff0b0916));
+            g.setColour (neon::edge);
             g.fillRoundedRectangle (b.reduced (1.0f), 5.0f);
-            g.setColour (col);
-            g.drawRoundedRectangle (b.reduced (1.0f), 5.0f, down ? 2.0f : 1.4f);
+            g.setColour (down ? juce::Colour ((juce::uint32) 0xff3a3d50) : (over ? juce::Colour ((juce::uint32) 0xff4b4f66) : juce::Colour ((juce::uint32) 0xff2b2d3a)));
+            g.fillRoundedRectangle (b.reduced (2.5f), 4.0f);
+            g.setColour (neon::text);
             g.setFont (neon::makeFont (12.0f));
             g.drawText (label, b, juce::Justification::centred, false);
             return;
@@ -42,7 +43,7 @@ public:
 
         if (over && isEnabled())
         {
-            g.setColour (accent.withAlpha (0.12f));
+            g.setColour (juce::Colours::white.withAlpha (0.14f));
             g.fillRoundedRectangle (b.reduced (1.0f), 5.0f);
         }
 
@@ -121,7 +122,7 @@ class WaveformView : public juce::Component
 public:
     std::function<juce::File()> onDragOut;
     std::function<void()> onClick;
-    juce::Colour accent { neon::cyan };
+    juce::Colour accent { (juce::uint32) 0xffeaf2ff };
 
     WaveformView() { setMouseCursor (juce::MouseCursor::DraggingHandCursor); }
 
@@ -161,11 +162,15 @@ public:
     void paint (juce::Graphics& g) override
     {
         auto b = getLocalBounds().toFloat();
+        neon::drawSteel (g, b, 10.0f);
+        auto scr = b.reduced (5.0f);
+        g.setColour (neon::edge);
+        g.fillRoundedRectangle (scr.expanded (1.5f), 7.0f);
         g.setColour (neon::lcd);
-        g.fillRoundedRectangle (b, 8.0f);
+        g.fillRoundedRectangle (scr, 6.0f);
 
-        auto area = b.reduced (12.0f, 16.0f);
-        g.setColour (accent.withAlpha (0.07f));
+        auto area = scr.reduced (10.0f, 16.0f);
+        g.setColour (juce::Colours::white.withAlpha (0.05f));
         for (int i = 1; i < 8; ++i)
             g.drawVerticalLine ((int) (area.getX() + area.getWidth() * (float) i / 8.0f), area.getY(), area.getBottom());
         g.drawHorizontalLine ((int) area.getCentreY(), area.getX(), area.getRight());
@@ -199,31 +204,23 @@ public:
                 p.lineTo (area.getX() + (float) px, mid - mn[(size_t) px] * half);
             p.closeSubPath();
 
-            g.setColour (accent.withAlpha (0.28f));
-            g.strokePath (p, juce::PathStrokeType (4.0f));
-            g.setColour (accent.withAlpha (0.85f));
+            g.setColour (accent.withAlpha (0.95f));
             g.fillPath (p);
-            g.setColour (juce::Colours::white.withAlpha (0.55f));
-            g.strokePath (p, juce::PathStrokeType (0.8f));
         }
 
         if (playing)
         {
-            const double prog = std::min (1.0, (juce::Time::getMillisecondCounterHiRes() - playStartMs) * 0.001 / playDur);
-            const float px = area.getX() + (float) prog * area.getWidth();
-            g.setColour (juce::Colours::white.withAlpha (0.15f));
-            g.fillRect (px - 4.0f, area.getY() - 4.0f, 8.0f, area.getHeight() + 8.0f);
-            g.setColour (juce::Colours::white);
-            g.fillRect (px - 1.0f, area.getY() - 4.0f, 2.0f, area.getHeight() + 8.0f);
+            const double prog = std::clamp ((juce::Time::getMillisecondCounterHiRes() - playStartMs) * 0.001 / playDur, 0.0, 1.0);
+            const float x = area.getX() + (float) prog * area.getWidth();
+            g.setColour (neon::orange);
+            g.fillRect (x - 1.0f, scr.getY() + 4.0f, 2.0f, scr.getHeight() - 8.0f);
         }
 
-        g.setColour (accent.withAlpha (0.5f));
-        g.drawRoundedRectangle (b.reduced (0.5f), 8.0f, 1.4f);
         g.setColour (neon::textDim);
         g.setFont (neon::makeFont (10.0f));
-        g.drawText ("1X", b.reduced (8.0f, 4.0f).removeFromTop (12.0f), juce::Justification::topRight, false);
-        g.drawText ("C1", b.reduced (40.0f, 6.0f).removeFromBottom (12.0f), juce::Justification::bottomRight, false);
-        g.drawText ("CLICK TO PLAY  -  DRAG TO DAW", b.reduced (10.0f, 4.0f).removeFromTop (12.0f), juce::Justification::topLeft, false);
+        g.drawText ("1X", scr.reduced (8.0f, 4.0f).removeFromTop (12.0f), juce::Justification::topRight, false);
+        g.drawText ("F1", scr.reduced (40.0f, 6.0f).removeFromBottom (12.0f), juce::Justification::bottomRight, false);
+        g.drawText ("CLICK TO PLAY / DRAG TO EXPORT", scr.reduced (10.0f, 4.0f).removeFromTop (12.0f), juce::Justification::topLeft, false);
     }
 
     void mouseDrag (const juce::MouseEvent& e) override
@@ -294,69 +291,64 @@ public:
     void paint (juce::Graphics& g) override
     {
         using namespace juce;
-        const float px = 52.0f, py = 84.0f, L = 52.0f;
+        const float px = 56.0f, py = 92.0f, L = 54.0f;
         const float th = pull * MathConstants<float>::pi;
         const float bx = px + L * std::sin (th);
         const float by = py - L * std::cos (th);
         const bool lit = hover || busy;
 
-        // swing track
+        // swing groove
         Path track;
         track.addCentredArc (px, py, L, L, 0.0f, 0.0f, MathConstants<float>::pi, true);
-        g.setColour (neon::pink.withAlpha (lit ? 0.35f : 0.16f));
-        g.strokePath (track, PathStrokeType (3.0f, PathStrokeType::curved, PathStrokeType::rounded));
-
-        // housing
-        auto house = Rectangle<float> (px - 22.0f, py - 24.0f, 44.0f, 48.0f);
-        g.setGradientFill (ColourGradient (Colour ((juce::uint32) 0xff2b2350), house.getX(), house.getY(),
-                                           Colour ((juce::uint32) 0xff0e0a1d), house.getX(), house.getBottom(), false));
-        g.fillRoundedRectangle (house, 9.0f);
         g.setColour (neon::edge);
-        g.drawRoundedRectangle (house, 9.0f, 1.6f);
-        g.setColour (neon::cyan.withAlpha (0.5f));
-        g.drawLine (house.getX() + 8.0f, house.getY() + 6.0f, house.getRight() - 8.0f, house.getY() + 6.0f, 1.2f);
+        g.strokePath (track, PathStrokeType (12.0f, PathStrokeType::curved, PathStrokeType::rounded));
+        g.setColour (Colour ((juce::uint32) 0xff262836));
+        g.strokePath (track, PathStrokeType (7.0f, PathStrokeType::curved, PathStrokeType::rounded));
 
-        // arm (chrome-ish tube)
+        // steel housing
+        neon::drawSteel (g, Rectangle<float> (px - 26.0f, py - 22.0f, 52.0f, 60.0f), 11.0f);
+        neon::drawScrew (g, px - 14.0f, py + 26.0f, 3.5f);
+        neon::drawScrew (g, px + 14.0f, py + 26.0f, 3.5f);
+
+        // arm
         const Line<float> arm (px, py, bx, by);
-        g.setColour (Colour ((juce::uint32) 0xff0a0816));
+        g.setColour (neon::edge);
+        g.drawLine (arm, 17.0f);
+        g.setColour (Colour ((juce::uint32) 0xff8d91a6));
         g.drawLine (arm, 11.0f);
-        g.setColour (Colour ((juce::uint32) 0xff8f86c9));
-        g.drawLine (arm, 8.0f);
-        g.setColour (Colour ((juce::uint32) 0xffe9e4ff));
-        g.drawLine (Line<float> (px - 1.5f, py - 1.5f, bx - 1.5f, by - 1.5f), 2.2f);
+        g.setColour (Colours::white.withAlpha (0.55f));
+        g.drawLine (Line<float> (px - 2.0f, py - 2.0f, bx - 2.0f, by - 2.0f), 2.6f);
 
         // pivot cap
-        g.setColour (Colour ((juce::uint32) 0xff0a0816));
-        g.fillEllipse (px - 9.0f, py - 9.0f, 18.0f, 18.0f);
-        g.setColour (neon::cyan);
-        g.fillEllipse (px - 5.0f, py - 5.0f, 10.0f, 10.0f);
+        g.setColour (neon::edge);
+        g.fillEllipse (px - 12.0f, py - 12.0f, 24.0f, 24.0f);
+        g.setColour (Colour ((juce::uint32) 0xff6a6e84));
+        g.fillEllipse (px - 8.5f, py - 8.5f, 17.0f, 17.0f);
+        g.setColour (neon::edge);
+        g.fillEllipse (px - 3.0f, py - 3.0f, 6.0f, 6.0f);
 
-        // ball
-        const float r = 16.0f;
-        if (lit)
-        {
-            g.setColour (neon::pink.withAlpha (0.16f));
-            g.fillEllipse (bx - r * 1.9f, by - r * 1.9f, r * 3.8f, r * 3.8f);
-            g.setColour (neon::pink.withAlpha (0.26f));
-            g.fillEllipse (bx - r * 1.4f, by - r * 1.4f, r * 2.8f, r * 2.8f);
-        }
-        g.setGradientFill (ColourGradient (Colour ((juce::uint32) 0xffff9aa8), bx - r * 0.4f, by - r * 0.5f,
-                                           Colour ((juce::uint32) 0xff8a0a2e), bx + r * 0.7f, by + r * 0.8f, true));
+        // big red ball with a V, like a real slot-machine handle
+        const float r = 19.0f;
+        g.setColour (neon::edge);
+        g.fillEllipse (bx - r - 3.0f, by - r - 3.0f, (r + 3.0f) * 2.0f, (r + 3.0f) * 2.0f);
+        g.setGradientFill (ColourGradient (lit ? Colour ((juce::uint32) 0xffff7d7d) : Colour ((juce::uint32) 0xffff6666), bx - r * 0.5f, by - r * 0.6f,
+                                           lit ? Colour ((juce::uint32) 0xffe0102a) : Colour ((juce::uint32) 0xffc50d26), bx + r * 0.7f, by + r * 0.8f, false));
         g.fillEllipse (bx - r, by - r, r * 2.0f, r * 2.0f);
-        g.setColour (neon::red);
-        g.drawEllipse (bx - r, by - r, r * 2.0f, r * 2.0f, 2.0f);
+        g.setColour (Colours::white.withAlpha (0.35f));
+        g.fillEllipse (bx - r * 0.62f, by - r * 0.78f, r * 0.8f, r * 0.45f);
 
-        // little "V" on the ball
         Path v;
-        v.startNewSubPath (bx - 6.0f, by - 5.0f);
-        v.lineTo (bx, by + 6.0f);
-        v.lineTo (bx + 6.0f, by - 5.0f);
-        g.setColour (Colours::white.withAlpha (0.95f));
-        g.strokePath (v, PathStrokeType (3.0f, PathStrokeType::curved, PathStrokeType::rounded));
+        v.startNewSubPath (bx - 8.0f, by - 5.0f);
+        v.lineTo (bx, by + 8.0f);
+        v.lineTo (bx + 8.0f, by - 5.0f);
+        g.setColour (neon::edge);
+        g.strokePath (v, PathStrokeType (7.5f, PathStrokeType::curved, PathStrokeType::rounded));
+        g.setColour (Colours::white);
+        g.strokePath (v, PathStrokeType (4.0f, PathStrokeType::curved, PathStrokeType::rounded));
 
         g.setColour (neon::textDim);
         g.setFont (neon::makeFont (10.0f));
-        g.drawText ("PULL", Rectangle<float> (px - 30.0f, getHeight() - 16.0f, 60.0f, 14.0f), Justification::centred, false);
+        g.drawText ("PULL", Rectangle<float> (px - 30.0f, (float) getHeight() - 16.0f, 60.0f, 14.0f), Justification::centred, false);
     }
 
 private:
@@ -454,50 +446,27 @@ public:
     {
         using namespace juce;
         auto b = getLocalBounds().toFloat();
+        const double t = timeNow < 0.0 ? 0.0 : timeNow;
 
-        // chassis
-        g.setGradientFill (ColourGradient (Colour ((juce::uint32) 0xff1a1436), 0.0f, b.getY(),
-                                           Colour ((juce::uint32) 0xff0b0818), 0.0f, b.getBottom(), false));
-        g.fillRoundedRectangle (b.reduced (2.0f), 14.0f);
+        // steel cabinet front with screws
+        neon::drawSteel (g, b.reduced (2.0f), 14.0f);
+        for (float sx : { 16.0f, b.getRight() - 16.0f })
+            for (float sy : { 16.0f, b.getBottom() - 16.0f })
+                neon::drawScrew (g, sx, sy);
+
+        // recessed glass window
+        auto inner = b.reduced (28.0f, 26.0f);
+        Colour rim = neon::edge;
+        if (mode == 1)
+            rim = neon::orange.withAlpha (0.55f + 0.45f * (float) std::sin (t * 14.0));
+        else if (mode == 2)
+            rim = ((int) (t * 8.0)) % 2 == 0 ? neon::amber : Colours::white;
+        g.setColour (rim);
+        g.fillRoundedRectangle (inner.expanded (5.0f), 9.0f);
         g.setColour (neon::edge);
-        g.drawRoundedRectangle (b.reduced (2.0f), 14.0f, 2.0f);
-
-        // marquee bulbs
-        {
-            auto r = b.reduced (11.0f);
-            const double t = timeNow < 0.0 ? 0.0 : timeNow;
-            int idx = 0;
-            auto bulb = [&] (float x, float y)
-            {
-                bool on = true;
-                float alpha = 0.55f;
-                if (mode == 1) { on = ((idx + (int) (t * 16.0)) % 4) < 2; alpha = 1.0f; }
-                else if (mode == 2) { on = ((int) (t * 8.0)) % 2 == 0; alpha = 1.0f; }
-                const auto col = (idx & 1) ? neon::pink : neon::cyan;
-                if (on)
-                {
-                    g.setColour (col.withAlpha (0.20f * alpha));
-                    g.fillEllipse (x - 6.0f, y - 6.0f, 12.0f, 12.0f);
-                    g.setColour (col.withAlpha (alpha));
-                    g.fillEllipse (x - 2.6f, y - 2.6f, 5.2f, 5.2f);
-                }
-                else
-                {
-                    g.setColour (neon::edge);
-                    g.fillEllipse (x - 2.0f, y - 2.0f, 4.0f, 4.0f);
-                }
-                ++idx;
-            };
-            for (float x = r.getX(); x < r.getRight(); x += 24.0f) bulb (x, r.getY());
-            for (float y = r.getY(); y < r.getBottom(); y += 24.0f) bulb (r.getRight(), y);
-            for (float x = r.getRight(); x > r.getX(); x -= 24.0f) bulb (x, r.getBottom());
-            for (float y = r.getBottom(); y > r.getY(); y -= 24.0f) bulb (r.getX(), y);
-        }
-
-        // reel window
-        auto inner = b.reduced (24.0f, 24.0f);
+        g.drawRoundedRectangle (inner.expanded (5.0f), 9.0f, 2.0f);
         g.setColour (neon::lcd);
-        g.fillRoundedRectangle (inner, 8.0f);
+        g.fillRoundedRectangle (inner, 6.0f);
 
         const float rw = inner.getWidth() / 3.0f;
         const float cellH = 112.0f, sym = 96.0f;
@@ -538,7 +507,7 @@ public:
                 const double since = timeNow - (delay + dur[r]);
                 if (since > 0.0 && since < 0.28)
                 {
-                    g.setColour (Colours::white.withAlpha (0.30f * (float) (1.0 - since / 0.28)));
+                    g.setColour (Colours::white.withAlpha (0.28f * (float) (1.0 - since / 0.28)));
                     g.fillRect (rr);
                 }
             }
@@ -547,21 +516,22 @@ public:
             if (r > 0)
             {
                 g.setColour (neon::edge);
-                g.drawVerticalLine ((int) (inner.getX() + (float) r * rw), inner.getY(), inner.getBottom());
+                g.fillRect (inner.getX() + (float) r * rw - 1.5f, inner.getY(), 3.0f, inner.getHeight());
             }
         }
 
-        g.setColour (neon::cyan.withAlpha (0.45f));
-        g.drawRoundedRectangle (inner, 8.0f, 1.4f);
-
-        // payline arrows
+        // payline arrows (light steel, outlined)
         const float cy = inner.getCentreY();
         Path l, rgt;
-        l.addTriangle (inner.getX() - 14.0f, cy - 9.0f, inner.getX() - 14.0f, cy + 9.0f, inner.getX() - 2.0f, cy);
-        rgt.addTriangle (inner.getRight() + 14.0f, cy - 9.0f, inner.getRight() + 14.0f, cy + 9.0f, inner.getRight() + 2.0f, cy);
-        g.setColour (neon::pink);
-        g.fillPath (l);
-        g.fillPath (rgt);
+        l.addTriangle (inner.getX() - 20.0f, cy - 11.0f, inner.getX() - 20.0f, cy + 11.0f, inner.getX() - 4.0f, cy);
+        rgt.addTriangle (inner.getRight() + 20.0f, cy - 11.0f, inner.getRight() + 20.0f, cy + 11.0f, inner.getRight() + 4.0f, cy);
+        for (const auto* path : { &l, &rgt })
+        {
+            g.setColour (neon::edge);
+            g.strokePath (*path, PathStrokeType (4.0f, PathStrokeType::curved, PathStrokeType::rounded));
+            g.setColour (Colour ((juce::uint32) 0xffc9ccdb));
+            g.fillPath (*path);
+        }
     }
 
 private:
