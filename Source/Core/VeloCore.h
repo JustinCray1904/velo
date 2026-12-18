@@ -17,6 +17,7 @@
 namespace velo
 {
 constexpr double kPi = 3.14159265358979323846;
+constexpr int kRootNote = 29;   // F1 (43.65 Hz): a common 808 tuning that stays audible on small speakers
 
 enum Style { Aggressive = 0, Clean, Dirty, LoFi, Unique, NumStyles };
 
@@ -90,26 +91,26 @@ struct Locks
 // Order: attack, decay, sustain, release, kick, knock, transient, drive, mix, noise,
 //        tone, warp, filter, schain, speed, shape
 inline constexpr float kRanges[NumStyles][16][2] = {
-    // Aggressive
-    { { 0.00f, 0.04f }, { 0.55f, 0.85f }, { 0.10f, 0.50f }, { 0.25f, 0.60f }, { 0.55f, 0.95f }, { 0.20f, 0.55f },
-      { 0.45f, 0.90f }, { 0.55f, 0.95f }, { 0.60f, 1.00f }, { 0.00f, 0.25f }, { 0.45f, 0.80f }, { 0.30f, 1.00f },
+    // Aggressive: warm, punchy saturation with real bite
+    { { 0.00f, 0.04f }, { 0.55f, 0.85f }, { 0.10f, 0.50f }, { 0.25f, 0.60f }, { 0.40f, 0.80f }, { 0.20f, 0.50f },
+      { 0.25f, 0.60f }, { 0.55f, 0.90f }, { 0.55f, 0.95f }, { 0.00f, 0.10f }, { 0.50f, 0.80f }, { 0.30f, 0.90f },
       { 0.75f, 1.00f }, { 0.00f, 0.30f }, { 0.30f, 0.70f }, { 0.30f, 0.70f } },
-    // Clean
+    // Clean: round sub with enough harmonic body to stay audible on small speakers
     { { 0.00f, 0.02f }, { 0.60f, 0.90f }, { 0.15f, 0.55f }, { 0.30f, 0.65f }, { 0.20f, 0.50f }, { 0.15f, 0.40f },
-      { 0.10f, 0.40f }, { 0.00f, 0.20f }, { 0.00f, 0.40f }, { 0.00f, 0.04f }, { 0.35f, 0.60f }, { 0.00f, 0.35f },
-      { 0.55f, 0.90f }, { 0.00f, 0.15f }, { 0.30f, 0.70f }, { 0.30f, 0.70f } },
-    // Dirty
-    { { 0.00f, 0.05f }, { 0.50f, 0.80f }, { 0.10f, 0.45f }, { 0.25f, 0.60f }, { 0.40f, 0.85f }, { 0.20f, 0.50f },
-      { 0.30f, 0.70f }, { 0.70f, 1.00f }, { 0.70f, 1.00f }, { 0.15f, 0.50f }, { 0.30f, 0.70f }, { 0.40f, 1.00f },
-      { 0.55f, 0.95f }, { 0.00f, 0.35f }, { 0.30f, 0.70f }, { 0.30f, 0.70f } },
-    // Lo-Fi
+      { 0.10f, 0.35f }, { 0.25f, 0.50f }, { 0.45f, 0.85f }, { 0.00f, 0.02f }, { 0.50f, 0.75f }, { 0.10f, 0.40f },
+      { 0.65f, 0.95f }, { 0.00f, 0.15f }, { 0.30f, 0.70f }, { 0.30f, 0.70f } },
+    // Dirty: crunchy and thick, still musical
+    { { 0.00f, 0.05f }, { 0.50f, 0.80f }, { 0.10f, 0.45f }, { 0.25f, 0.60f }, { 0.35f, 0.75f }, { 0.20f, 0.50f },
+      { 0.25f, 0.55f }, { 0.70f, 1.00f }, { 0.65f, 1.00f }, { 0.05f, 0.25f }, { 0.50f, 0.85f }, { 0.40f, 1.00f },
+      { 0.70f, 1.00f }, { 0.00f, 0.35f }, { 0.30f, 0.70f }, { 0.30f, 0.70f } },
+    // Lo-Fi: dark and smudged
     { { 0.00f, 0.06f }, { 0.40f, 0.75f }, { 0.05f, 0.40f }, { 0.25f, 0.60f }, { 0.25f, 0.60f }, { 0.20f, 0.50f },
-      { 0.15f, 0.50f }, { 0.30f, 0.70f }, { 0.40f, 0.80f }, { 0.10f, 0.35f }, { 0.10f, 0.40f }, { 0.10f, 0.60f },
-      { 0.30f, 0.65f }, { 0.00f, 0.20f }, { 0.30f, 0.70f }, { 0.30f, 0.70f } },
-    // Unique
-    { { 0.00f, 0.15f }, { 0.30f, 0.95f }, { 0.00f, 0.80f }, { 0.15f, 0.70f }, { 0.10f, 1.00f }, { 0.10f, 0.80f },
-      { 0.00f, 1.00f }, { 0.00f, 1.00f }, { 0.20f, 1.00f }, { 0.00f, 0.50f }, { 0.20f, 0.90f }, { 0.00f, 1.00f },
-      { 0.35f, 1.00f }, { 0.00f, 0.50f }, { 0.20f, 0.80f }, { 0.20f, 0.80f } }
+      { 0.10f, 0.40f }, { 0.30f, 0.65f }, { 0.40f, 0.80f }, { 0.05f, 0.20f }, { 0.15f, 0.40f }, { 0.10f, 0.60f },
+      { 0.45f, 0.75f }, { 0.00f, 0.20f }, { 0.30f, 0.70f }, { 0.30f, 0.70f } },
+    // Unique: wide but sane
+    { { 0.00f, 0.15f }, { 0.30f, 0.95f }, { 0.00f, 0.80f }, { 0.15f, 0.70f }, { 0.10f, 0.90f }, { 0.10f, 0.80f },
+      { 0.00f, 0.60f }, { 0.10f, 0.85f }, { 0.30f, 0.95f }, { 0.00f, 0.30f }, { 0.30f, 0.85f }, { 0.00f, 1.00f },
+      { 0.50f, 1.00f }, { 0.00f, 0.50f }, { 0.20f, 0.80f }, { 0.20f, 0.80f } }
 };
 
 // Draws a new random patch for the given style. All values are drawn in a fixed order and the
@@ -183,11 +184,11 @@ struct Recipe
 };
 
 inline constexpr Recipe kRecipes[NumStyles] = {
-    { 40, { 0.8f, 1.4f }, { 1.0f, 1.6f }, { 0.7f, 1.2f }, 0.10f, 1, { 1.5f, 3.0f }, 0.5f },   // Aggressive
-    { 12, { 1.8f, 2.8f }, { 0.4f, 0.9f }, { 0.8f, 1.0f }, 0.00f, 0, { 1.0f, 1.0f }, 0.0f },   // Clean
-    { 48, { 0.6f, 1.1f }, { 1.0f, 1.8f }, { 0.5f, 1.3f }, 0.50f, 2, { 1.5f, 3.5f }, 0.6f },   // Dirty
-    { 16, { 1.2f, 2.0f }, { 0.6f, 1.2f }, { 0.6f, 1.1f }, 0.15f, 3, { 24.0f, 64.0f }, 0.2f }, // Lo-Fi
-    { 40, { 0.4f, 2.5f }, { 0.5f, 1.8f }, { 0.2f, 1.4f }, 0.80f, 5, { 1.2f, 3.5f }, 0.8f }    // Unique
+    { 24, { 1.6f, 2.4f }, { 0.8f, 1.3f }, { 0.6f, 1.0f }, 0.03f, 1, { 1.2f, 2.0f }, 0.25f },   // Aggressive
+    { 8,  { 2.5f, 3.5f }, { 0.5f, 0.9f }, { 0.8f, 1.0f }, 0.00f, 0, { 1.0f, 1.0f }, 0.0f },    // Clean
+    { 32, { 1.4f, 2.2f }, { 0.8f, 1.4f }, { 0.5f, 1.2f }, 0.10f, 2, { 1.1f, 1.8f }, 0.3f },    // Dirty
+    { 12, { 2.0f, 3.0f }, { 0.6f, 1.0f }, { 0.6f, 1.1f }, 0.05f, 3, { 48.0f, 96.0f }, 0.1f },  // Lo-Fi
+    { 24, { 1.2f, 3.0f }, { 0.5f, 1.2f }, { 0.2f, 1.2f }, 0.30f, 5, { 1.1f, 2.0f }, 0.5f }     // Unique
 };
 
 struct Keyframe
@@ -205,7 +206,7 @@ inline Keyframe makeKeyframe (const Recipe& rc, int H, Rng& rng)
     const bool formant = rng.chance (rc.formantChance);
     const float fc = rng.range (2.0f, std::max (3.0f, (float) H * 0.5f));
     const float fw = rng.range (1.0f, 4.0f);
-    const float fg = rng.range (1.0f, 3.5f);
+    const float fg = rng.range (0.5f, 2.0f);
 
     for (int h = 1; h <= H; ++h)
     {
@@ -238,7 +239,7 @@ inline void generateWavetable (WavetableSet& ws, int style, std::uint32_t seed)
 
     int H = rc.harmonics;
     if (style == Unique)
-        H = 24 + rng.index (25);
+        H = 16 + rng.index (17);
     H = std::min (H, kMaxHarm);
 
     Keyframe K[3];
@@ -546,7 +547,7 @@ private:
         double phase = 0.0;
         double semiStart = 36.0, semiTarget = 36.0, curSemi = 36.0, glideAge = 0.0, glideDur = 0.0;
         double pitchEnv = 0.0, pitchCoef = 0.0, kickOct = 0.0;
-        float clickEnv = 0.0f, transAmt = 0.0f, clickLp = 0.0f, noiseLp = 0.0f, tonePrevLp = 0.0f;
+        float clickEnv = 0.0f, transAmt = 0.0f, clickLp = 0.0f, noiseLp = 0.0f, tonePrevLp = 0.0f, tonePrevLp2 = 0.0f;
         double clickAge = 0.0, age = 0.0;
         float ic1 = 0.0f, ic2 = 0.0f, dcX = 0.0f, dcY = 0.0f;
         std::uint32_t rng = 1u;
@@ -621,15 +622,15 @@ private:
         v.stage = Stage::Attack;
         v.level = 0.0f;
         v.sus = sustainLevel;
-        v.kickOct = 3.5 * (double) p.kick;
+        v.kickOct = 2.5 * (double) p.kick;
         v.pitchEnv = 1.0;
         v.pitchCoef = std::exp (-1.0 / (knockTau * sr));
         v.clickEnv = 1.0f;
         v.clickAge = 0.0;
-        v.transAmt = p.transient * 0.9f;
+        v.transAmt = p.transient * 0.35f;
         v.age = 0.0;
         v.ic1 = v.ic2 = v.dcX = v.dcY = 0.0f;
-        v.clickLp = v.noiseLp = v.tonePrevLp = 0.0f;
+        v.clickLp = v.noiseLp = v.tonePrevLp = v.tonePrevLp2 = 0.0f;
         v.rng ^= 0x9E3779B9u * (++noteCounter);
         if (v.rng == 0)
             v.rng = 1u;
@@ -688,7 +689,7 @@ private:
             v.phase -= std::floor (v.phase);
 
             // ---- wavetable read (warp morphs through the frames, slightly pushed by the kick sweep)
-            const float fp = std::clamp (c.warp[i] + 0.12f * (float) (v.pitchEnv * v.kickOct / 3.5), 0.0f, 1.0f)
+            const float fp = std::clamp (c.warp[i] + 0.12f * (float) (v.pitchEnv * v.kickOct / 2.5), 0.0f, 1.0f)
                              * (float) (WavetableSet::kFrames - 1);
             const int f0 = (int) fp;
             const int f1 = std::min (f0 + 1, WavetableSet::kFrames - 1);
@@ -705,7 +706,7 @@ private:
             const float osc = sa + ff * (sb - sa);
 
             // ---- key-tracked low-pass (TPT state variable filter)
-            const double fc = std::clamp (base * 2.0 * std::pow (500.0, (double) c.filter[i]), 20.0, 0.45 * sr);
+            const double fc = std::clamp (base * 1.5 * std::pow (40.0, (double) c.filter[i]), 20.0, std::min (12000.0, 0.45 * sr));
             const float g = (float) std::tan (kPi * fc * invSr);
             const float k = 1.4142f;
             const float a1 = 1.0f / (1.0f + g * (g + k));
@@ -753,23 +754,21 @@ private:
             float click = 0.0f;
             if (v.clickEnv > 1.0e-4f)
             {
-                const float nz = v.noise();
-                v.clickLp += 0.2f * (nz - v.clickLp);
-                const float hp = nz - v.clickLp;
-                const float tick = std::sin ((float) (2.0 * kPi * 1500.0 * v.clickAge * invSr));
-                click = (hp * 0.6f + tick * 0.5f) * v.clickEnv * v.transAmt;
+                v.clickLp += 0.12f * (v.noise() - v.clickLp);
+                const float tick = std::sin ((float) (2.0 * kPi * 700.0 * v.clickAge * invSr));
+                click = (v.clickLp * 2.0f + tick * 0.7f) * v.clickEnv * v.transAmt;
                 v.clickAge += 1.0;
-                v.clickEnv *= (float) std::exp (-1.0 / (0.0025 * sr));
+                v.clickEnv *= (float) std::exp (-1.0 / (0.004 * sr));
             }
-            v.noiseLp += 0.25f * (v.noise() - v.noiseLp);
-            const float noiseSig = v.noiseLp * c.noise[i] * 0.6f * v.level;
+            v.noiseLp += 0.10f * (v.noise() - v.noiseLp);
+            const float noiseSig = v.noiseLp * c.noise[i] * 0.30f * v.level;
 
             const float x = lp * v.level + noiseSig + click;
 
             // ---- drive (dry/wet saturator with a touch of asymmetry), DC blocker
             const float d = c.drive[i];
-            const float pre = 1.0f + 18.0f * d * d;
-            const float bias = 0.12f * d;
+            const float pre = 1.0f + 4.0f * d * std::sqrt (d);
+            const float bias = 0.08f * d;
             float wet = std::tanh (pre * (x + bias)) - std::tanh (pre * bias);
             wet *= 1.0f / std::tanh (pre);
             float y = x + (wet - x) * c.mix[i];
@@ -779,13 +778,12 @@ private:
             v.dcY = dc;
             y = dc;
 
-            // ---- tone tilt
-            const float tl = c.tone[i];
-            v.tonePrevLp += toneA * (y - v.tonePrevLp);
-            if (tl < 0.5f)
-                y += (v.tonePrevLp - y) * ((0.5f - tl) * 2.0f);
-            else
-                y += (y - v.tonePrevLp) * ((tl - 0.5f) * 2.4f);
+            // ---- tone: 12 dB/oct low-pass after the drive (tames fizz, sets brightness)
+            const float tfc = (float) std::min (0.45 * sr, 800.0 * std::pow (25.0, (double) c.tone[i]));
+            const float ta = 1.0f - std::exp (-2.0f * (float) kPi * tfc * (float) invSr);
+            v.tonePrevLp += ta * (y - v.tonePrevLp);
+            v.tonePrevLp2 += ta * (v.tonePrevLp - v.tonePrevLp2);
+            y = v.tonePrevLp2;
 
             // ---- built-in sidechain duck
             float duck = 1.0f;
@@ -820,7 +818,7 @@ private:
 //==============================================================================
 // Renders a one-shot 808 (C1 by default) offline, trims the tail and normalises it.
 inline std::vector<float> renderSample (const Params& pIn, const WavetableSet& wt, double sr = 44100.0,
-                                        int note = 36, double holdSec = 1.5, double totalSec = 3.5)
+                                        int note = kRootNote, double holdSec = 1.5, double totalSec = 3.5)
 {
     Params p = pIn;
     p.mono = true;
@@ -862,14 +860,18 @@ inline std::vector<float> renderSample (const Params& pIn, const WavetableSet& w
     for (int i = 0; i < fade; ++i)
         buf[(size_t) (len - 1 - i)] *= (float) i / (float) fade;
 
+    // normalise on the body of the sound (after the first 12 ms) so the click can't make the 808 quiet
     float pk = 0.0f;
-    for (float x : buf)
-        pk = std::max (pk, std::fabs (x));
+    for (size_t i = (size_t) (0.012 * sr); i < buf.size(); ++i)
+        pk = std::max (pk, std::fabs (buf[i]));
+    if (pk < 1.0e-6f)
+        for (float x : buf)
+            pk = std::max (pk, std::fabs (x));
     if (pk > 1.0e-6f)
     {
-        const float g = 0.95f / pk;
+        const float g = 0.9f / pk;
         for (auto& x : buf)
-            x *= g;
+            x = softLimit (x * g);
     }
     return buf;
 }
